@@ -115,18 +115,19 @@ var Categories = []Category{
 		"wedrink", "adrenalin", "gorilla", "kofe", "coffee", "kapuchino",
 		"latte", "amerikano", "chips", "semechka", "pista", "keshu", "yong'oq",
 		"shokolad", "shokalad", "snickers", "konfet", "pechenye", "saqich",
-		"jvachka", "muzqaymoq", "marojni", "morojni", "gazak",
+		"jvachka", "muzqaymoq", "marojni", "morojni", "gazak", "lipton", "fuse",
+		"nestea", "icetea", "dinay", "ayron", "ayran", "kvas",
 	}},
 	{"oziq", "🛒", "Oziq-ovqat", []string{
 		"bozor", "magazin", "market", "supermarket", "korzinka", "makro", "havas",
 		"oziq", "go'sht", "sabzavot", "meva", "sut", "tuxum", "yog'", "non",
 		"guruch", "shakar", "mahsulot", "produkt", "kartoshka", "sosiska",
-		"kolbasa", "pishloq", "qatiq",
+		"kolbasa", "pishloq", "qatiq", "tuhum", "mayiz", "turshak", "asal",
 	}},
 	{"transport", "🚕", "Transport", []string{
 		"taksi", "taxi", "yandex", "mytaxi", "metro", "avtobus", "benzin", "metan",
 		"propan", "zapravka", "parkovka", "moyka", "poyezd", "samolyot", "avia",
-		"yo'lkira", "mashina", "avto", "shina", "marshrutka", "dizel",
+		"yo'lkira", "mashina", "moshina", "avto", "shina", "marshrutka", "dizel",
 		"solyarka", "yoqilg'i", "quydim", "quydirdim",
 	}},
 	{"texnika", "💻", "Texnika", []string{
@@ -138,7 +139,9 @@ var Categories = []Category{
 		"ijara", "kvartira", "kommunal", "svet", "elektr", "gaz", "uy", "mebel",
 		"remont", "xo'jalik", "kreslo", "stol", "stul", "divan", "shkaf",
 		"javon", "polka", "podstavka", "lampa", "chiroq", "gilam", "parda",
-		"idish", "choyshab", "yostiq", "ko'rpa", "matras",
+		"idish", "choyshab", "yostiq", "ko'rpa", "matras", "isitgich",
+		"obogrevatel", "udlinitel", "udinitel", "termometr", "oyna",
+		"osvejitel", "tapochka", "chiqindi", "musor",
 	}},
 	// The family home in another town: its gas and electricity are paid
 	// from here, and should not be added to the flat one actually lives in.
@@ -153,6 +156,8 @@ var Categories = []Category{
 	}},
 	{"kiyim", "👕", "Kiyim", []string{
 		"kiyim", "ko'ylak", "shim", "poyabzal", "krossovka", "kurtka", "futbolka",
+		"naski", "noski", "paypoq", "mahsi", "shapka", "sharf", "perchatka",
+		"qo'lqop", "kepka",
 		"kostyum", "sumka", "oyoqkiyim",
 	}},
 	{"salomatlik", "💊", "Salomatlik", []string{
@@ -163,7 +168,7 @@ var Categories = []Category{
 	// shampoo, perfume, cigarettes. The label stays general on purpose.
 	{"shaxsiy", "🧴", "Shaxsiy", []string{
 		"soch", "sartarosh", "barber", "shampun", "sovun", "atir", "parfyum",
-		"dezodorant", "krem", "britva", "kosmetika", "manikyur", "gigiena",
+		"dezodorant", "dezdorant", "dezik", "krem", "britva", "kosmetika", "manikyur", "gigiena",
 		"salfetka", "sigaret", "sigareta", "iqos", "vape", "zajigalka",
 	}},
 	{"talim", "📚", "Ta'lim", []string{
@@ -172,9 +177,10 @@ var Categories = []Category{
 	{"dam", "🎬", "Dam olish", []string{
 		"kino", "o'yin", "playstation", "konsert", "sayohat", "sayr", "bilet",
 		"mehmonxona", "hotel", "dacha", "sauna", "bouling", "bilyard",
+		"billiard", "biliard", "dam",
 	}},
 	{"marosim", "🎉", "Marosim va sovg'a", []string{
-		"to'y", "tug'ilgan", "tugilgan", "sovg'a", "sovga", "gul", "marosim",
+		"to'y", "to'yona", "tug'ilgan", "sovg'a", "gul", "marosim",
 		"ehson", "sadaqa", "hadya", "nikoh", "xatna",
 	}},
 	{"ish", "💼", "Ish", []string{
@@ -199,7 +205,7 @@ var IncomeCategories = []Category{
 	{"qoshimcha", "🧑‍💻", "Qo'shimcha ish", []string{
 		"freelance", "frilans", "loyiha", "zakaz", "buyurtma", "upwork", "dars",
 	}},
-	{"sovga_in", "🎁", "Sovg'a, yordam", []string{"sovg'a", "sovga", "hadya", "yordam"}},
+	{"sovga_in", "🎁", "Sovg'a, yordam", []string{"sovg'a", "hadya", "yordam"}},
 	{"kirim_boshqa", "💰", "Boshqa kirim", nil},
 }
 

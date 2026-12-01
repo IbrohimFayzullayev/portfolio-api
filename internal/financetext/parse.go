@@ -48,6 +48,9 @@ var stemSuffixes = []string{
 }
 
 func matchesStem(word, stem string) bool {
+	// "toyda", "koylak", "oyin": the apostrophe in o' and g' is left out
+	// as often as it is typed, so it never decides a match.
+	word, stem = dropApostrophes(word), dropApostrophes(stem)
 	if !strings.HasPrefix(word, stem) {
 		return false
 	}
@@ -63,6 +66,13 @@ func matchesStem(word, stem string) bool {
 		}
 	}
 	return false
+}
+
+func dropApostrophes(s string) string {
+	if !strings.Contains(s, "'") {
+		return s
+	}
+	return strings.ReplaceAll(s, "'", "")
 }
 
 // guessCategory picks from the list that fits the kind: income from income
@@ -90,6 +100,10 @@ func guessCategory(kind string, norm []string, words []int) string {
 		if gas && hasCategoryWord(norm, words, "transport") {
 			c = "transport"
 		}
+		// "kompyuter o'yin": a game is leisure, whatever it is played on.
+		if c == "texnika" && hasStem(norm, words, "o'yin") {
+			c = "dam"
+		}
 		// A home bill that names the family home goes there, not to the flat.
 		if (c == "uy" || c == "") && isFamilyHome(norm, words) {
 			c = "oila"
@@ -99,6 +113,15 @@ func guessCategory(kind string, norm []string, words []int) string {
 		}
 	}
 	return finance.DefaultCategory(kind)
+}
+
+func hasStem(norm []string, words []int, stem string) bool {
+	for _, i := range words {
+		if matchesStem(norm[i], stem) {
+			return true
+		}
+	}
+	return false
 }
 
 func hasCategoryWord(norm []string, words []int, key string) bool {
@@ -212,6 +235,9 @@ var notNames = map[string]bool{
 	"elektrichka": true, "zachyotka": true, "pechenka": true, "olcha": true,
 	"tovuqqa": true, "toshkent": true, "toshkentga": true, "toshkentda": true,
 	"toshkentdagi": true, "toshkentdan": true, "kvartiraga": true,
+	// Pets get fed too: "Mushukka ovqat 30k" is not a gift to "Mushuk".
+	"mushuk": true, "mushukka": true, "mushukga": true, "mushugimga": true,
+	"mushukimga": true, "itga": true, "itimga": true,
 }
 
 // Words that follow a name rather than replace it: "Ali aka", "Dilnoza opa".
@@ -221,8 +247,7 @@ var kinshipWords = map[string]bool{
 	"bobo": true, "buvi": true, "domla": true, "ustoz": true,
 }
 
-// "sovga" too: half the time the apostrophe is not typed at all.
-var giftStems = []string{"sovg'a", "sovga", "hadya", "yordam", "ehson", "sadaqa"}
+var giftStems = []string{"sovg'a", "hadya", "yordam", "ehson", "sadaqa"}
 
 type Entry struct {
 	Kind        string

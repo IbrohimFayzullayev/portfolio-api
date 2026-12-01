@@ -32,9 +32,9 @@ func row(raw, kind, cat, person string, minor int64, edited bool) EntryRow {
 
 func fixture() []Sample {
 	return BuildSamples([]EntryRow{
-		// "lagmon" without the apostrophe is not a stem yet: the owner fixed it.
-		row("lagmon 40k", "expense", "ovqat", "", 40_000_00, true),
-		row("lagmon 35k", "expense", "boshqa", "", 35_000_00, false),
+		// "mastava" is not a stem yet: the owner fixed it.
+		row("mastava 40k", "expense", "ovqat", "", 40_000_00, true),
+		row("mastava 35k", "expense", "boshqa", "", 35_000_00, false),
 		row("taksi 20k", "expense", "transport", "", 20_000_00, false),
 		row("kitoblar 50k", "expense", "talim", "", 50_000_00, false),
 		row("Aliga 500k qarz", "lent", "qarz", "Ali", 500_000_00, false),
@@ -82,7 +82,7 @@ func TestMasker(t *testing.T) {
 
 func TestEvaluateFixesAndRestores(t *testing.T) {
 	before := len(finance.Categories[0].Stems)
-	r, err := Evaluate(fixture(), []Proposal{{Type: ProposeStem, Category: "ovqat", Stem: "lagmon"}})
+	r, err := Evaluate(fixture(), []Proposal{{Type: ProposeStem, Category: "ovqat", Stem: "mastava"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestEvaluateFixesAndRestores(t *testing.T) {
 	if !r.Safe() {
 		t.Fatalf("broken: %+v", r.Broken)
 	}
-	if len(r.Fixed) != 1 || r.Fixed[0].Masked != "lagmon 99k" {
+	if len(r.Fixed) != 1 || r.Fixed[0].Masked != "mastava 99k" {
 		t.Errorf("fixed: %+v", r.Fixed)
 	}
 	// The accepted "boshqa" row moves but its label does not decide: shifted.
@@ -115,6 +115,7 @@ func TestEvaluateCatchesRegression(t *testing.T) {
 func TestProposalValidate(t *testing.T) {
 	bad := []Proposal{
 		{Type: ProposeStem, Category: "ovqat", Stem: "taksi"},      // exists
+		{Type: ProposeStem, Category: "ovqat", Stem: "lagmon"},     // exists as lag'mon
 		{Type: ProposeStem, Category: "kripto", Stem: "binance"},   // no such category
 		{Type: ProposeStem, Category: "boshqa", Stem: "nimadir"},   // stemless
 		{Type: ProposeStem, Category: "ovqat", Stem: "Lagmon"},     // not lower case
@@ -155,20 +156,20 @@ func toolUse(id, name string, input any) Block {
 }
 
 func TestAgentRun(t *testing.T) {
-	lagmon := []Proposal{{Type: ProposeStem, Category: "ovqat", Stem: "lagmon", Why: "tuzatilgan qator"}}
+	mastava := []Proposal{{Type: ProposeStem, Category: "ovqat", Stem: "mastava", Why: "tuzatilgan qator"}}
 	llm := &script{steps: []Response{
-		{Content: []Block{toolUse("1", "evaluate", map[string]any{"proposals": lagmon})}, StopReason: "tool_use"},
+		{Content: []Block{toolUse("1", "evaluate", map[string]any{"proposals": mastava})}, StopReason: "tool_use"},
 		// An unsafe finish first: must be rejected and the loop go on.
 		{Content: []Block{toolUse("2", "finish", map[string]any{
-			"proposals":  append(lagmon, Proposal{Type: ProposeStem, Category: "ovqat", Stem: "kitoblar"}),
+			"proposals":  append(mastava, Proposal{Type: ProposeStem, Category: "ovqat", Stem: "kitoblar"}),
 			"test_cases": []any{}, "notes": "",
 		})}, StopReason: "tool_use"},
 		{Content: []Block{toolUse("3", "finish", map[string]any{
-			"proposals": lagmon,
+			"proposals": mastava,
 			"test_cases": []map[string]string{
-				{"text": "kecha lagmon 45k", "category": "ovqat"},
-				{"text": "lagmon 40k", "category": "ovqat"}, // a real line: dropped
-				{"text": "lagmonga 30k", "category": "dam"}, // wrong category: dropped
+				{"text": "kecha mastava 45k", "category": "ovqat"},
+				{"text": "mastava 40k", "category": "ovqat"}, // a real line: dropped
+				{"text": "mastavaga 30k", "category": "dam"}, // wrong category: dropped
 			},
 			"notes": "- \"yarim mln\" summasini parser tushunmaydi",
 		})}, StopReason: "tool_use"},
@@ -182,10 +183,10 @@ func TestAgentRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fin.Turns != 3 || len(fin.Proposals) != 1 || fin.Proposals[0].Stem != "lagmon" {
+	if fin.Turns != 3 || len(fin.Proposals) != 1 || fin.Proposals[0].Stem != "mastava" {
 		t.Fatalf("final: turns %d, proposals %+v", fin.Turns, fin.Proposals)
 	}
-	if len(fin.Tests) != 1 || fin.Tests[0].Text != "kecha lagmon 45k" || len(fin.Dropped) != 2 {
+	if len(fin.Tests) != 1 || fin.Tests[0].Text != "kecha mastava 45k" || len(fin.Dropped) != 2 {
 		t.Errorf("tests %+v dropped %+v", fin.Tests, fin.Dropped)
 	}
 	if fin.Usage.InputTokens != 300 {
@@ -208,8 +209,8 @@ func TestAgentRun(t *testing.T) {
 
 	report := Report(ReportInput{Samples: fixture(), Final: fin, Model: "test", Days: 30, Now: now})
 	for _, want := range []string{
-		`"lagmon",`,
-		`{"kecha lagmon 45k", kindExpense, 45_000_00, "UZS", "ovqat", "", yesterday},`,
+		`"mastava",`,
+		`{"kecha mastava 45k", kindExpense, 45_000_00, "UZS", "ovqat", "", yesterday},`,
 		"buzildi **0**",
 		"yarim mln",
 	} {

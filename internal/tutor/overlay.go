@@ -71,8 +71,9 @@ func (p Proposal) Validate() error {
 	for _, l := range [][]finance.Category{finance.Categories, finance.IncomeCategories} {
 		for _, c := range l {
 			for _, s := range c.Stems {
-				if s == stem {
-					return fmt.Errorf("stem %q is already in %q", stem, c.Key)
+				// The parser ignores apostrophes, so "lagmon" is "lag'mon".
+				if strings.ReplaceAll(s, "'", "") == strings.ReplaceAll(stem, "'", "") {
+					return fmt.Errorf("stem %q is already in %q (as %q)", stem, c.Key, s)
 				}
 			}
 		}

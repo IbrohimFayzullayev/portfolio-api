@@ -158,9 +158,19 @@ jobs:
             # finbot and mcp only once the server's compose file has them: that file is
             # copied by hand (runbook), and naming a service it does not know
             # would fail the whole deploy, API included.
+            # FINBOT_ENABLED=false in the server's .env turns the finance bot
+            # off and keeps it off: a plain `docker compose stop finbot` lasts
+            # only until the next deploy, which would start it again.
             svcs="api bot"
             known=$(docker compose -f docker-compose.prod.yml --env-file .env config --services)
             for opt in finbot mcp; do
+              if [ "$opt" = finbot ] && [ "${FINBOT_ENABLED:-true}" = false ]; then
+                if echo "$known" | grep -qx finbot; then
+                  docker compose -f docker-compose.prod.yml --env-file .env stop finbot || true
+                fi
+                echo "finbot: off (FINBOT_ENABLED=false)"
+                continue
+              fi
               if echo "$known" | grep -qx "$opt"; then
                 svcs="$svcs $opt"
               fi

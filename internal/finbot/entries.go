@@ -280,7 +280,11 @@ func (b *Bot) entryCard(ctx context.Context, u *user, id string) (string, *inlin
 
 	if bal, err := b.balanceNow(ctx, u, e.currency); err == nil {
 		if bal.checkpoint == nil {
-			sb.WriteString("\n<i>Balansni boshlash: /balans 5mln</i>")
+			example := "5mln"
+			if e.currency == "USD" {
+				example = "900$"
+			}
+			sb.WriteString(fmt.Sprintf("\n<i>Balansga hali qo'shilmaydi. Hozir jami qancha borligini yozing: /balans %s</i>", example))
 		} else {
 			sb.WriteString(fmt.Sprintf("\n💼 Qoldi: <b>%s</b>", formatMoney(bal.minor, e.currency)))
 		}

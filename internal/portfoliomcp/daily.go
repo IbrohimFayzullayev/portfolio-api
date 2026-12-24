@@ -182,6 +182,10 @@ func (t *tools) addFinanceEntry(ctx context.Context, args json.RawMessage) (any,
 	if text == "" {
 		return nil, errors.New("text is required: the line as the user wrote it, e.g. \"taksi 25k\"")
 	}
+	// One entry per call: two amounts would save the first and drop the rest.
+	if parts := financetext.Split(text, financetext.DayStart(t.now())); len(parts) > 1 {
+		return nil, fmt.Errorf("the line holds %d entries, nothing was saved; call once for each: %q", len(parts), parts)
+	}
 	e, err := financetext.Parse(text, financetext.DayStart(t.now()))
 	switch {
 	case errors.Is(err, financetext.ErrNoAmount):

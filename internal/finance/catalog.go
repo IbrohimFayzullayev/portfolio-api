@@ -203,7 +203,7 @@ var FamilyHomeStems = []string{
 var IncomeCategories = []Category{
 	{"oylik", "💵", "Oylik", []string{"maosh", "oylik", "avans", "bonus", "premiya", "zarplata"}},
 	{"qoshimcha", "🧑‍💻", "Qo'shimcha ish", []string{
-		"freelance", "frilans", "loyiha", "zakaz", "buyurtma", "upwork", "dars",
+		"qo'shimcha", "freelance", "frilans", "loyiha", "zakaz", "buyurtma", "upwork", "dars",
 	}},
 	{"sovga_in", "🎁", "Sovg'a, yordam", []string{"sovg'a", "hadya", "yordam"}},
 	{"kirim_boshqa", "💰", "Boshqa kirim", nil},

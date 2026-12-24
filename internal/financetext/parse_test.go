@@ -293,6 +293,49 @@ func TestSplit(t *testing.T) {
 	}
 }
 
+func TestSplitSum(t *testing.T) {
+	today := time.Date(2026, 10, 13, 0, 0, 0, 0, Tashkent)
+	tests := []struct {
+		in   string
+		want []string
+	}{
+		{"qoshimcha ish qilib 900$ + 270k som oldim", []string{"qoshimcha ish qilib 900$ oldim", "qoshimcha ish qilib 270k som oldim"}},
+		{"+900$ + 270k qo'shimcha ish", []string{"+900$ qo'shimcha ish", "+270k qo'shimcha ish"}},
+		{"+ 900$ +270k loyiha", []string{"+ 900$ loyiha", "+ 270k loyiha"}},
+		{"tushlik 35k + 20 ming + 5k", []string{"tushlik 35k", "tushlik 20 ming", "tushlik 5k"}},
+		{"kecha taksi 20k + 15k; suv 5k", []string{"kecha taksi 20k", "kecha taksi 15k", "suv 5k"}},
+		{"oylik +10mln", []string{"oylik +10mln"}},
+		{"12.10 +10mln oylik", []string{"12.10 +10mln oylik"}},
+		{"+ 1 250 000 oylik", []string{"+ 1 250 000 oylik"}},
+		{"2 ta non 8000", []string{"2 ta non 8000"}},
+		{"taksi 20k +", []string{"taksi 20k +"}},
+	}
+	for _, tt := range tests {
+		if got := Split(tt.in, today); strings.Join(got, "|") != strings.Join(tt.want, "|") {
+			t.Errorf("Split(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestSideJobIncome(t *testing.T) {
+	today := time.Date(2026, 10, 13, 0, 0, 0, 0, Tashkent)
+	tests := []struct{ in, kind, category, currency string }{
+		{"qoshimcha ish qilib 900$ oldim", kindIncome, "qoshimcha", "USD"},
+		{"qoshimcha ish qilib 270k som oldim", kindIncome, "qoshimcha", "UZS"},
+		{"+900$ qoʻshimcha ish", kindIncome, "qoshimcha", "USD"},
+		{"qo'shimcha ishdan 500k", kindIncome, "qoshimcha", "UZS"},
+		{"qo'shimcha ishga 50k", kindExpense, "boshqa", "UZS"},
+		{"qo'shimcha ish uchun 50k berdim", kindExpense, "boshqa", "UZS"},
+		{"qo'shimcha ish server $12", kindExpense, "ish", "USD"},
+	}
+	for _, tt := range tests {
+		e, err := Parse(tt.in, today)
+		if err != nil || e.Kind != tt.kind || e.Category != tt.category || e.Currency != tt.currency {
+			t.Errorf("Parse(%q) = %s/%s/%s, %v; want %s/%s/%s", tt.in, e.Kind, e.Category, e.Currency, err, tt.kind, tt.category, tt.currency)
+		}
+	}
+}
+
 func TestGuessCategoryFromNote(t *testing.T) {
 	if got := GuessCategoryFromNote(kindExpense, "Korzinkadan non"); got != "oziq" {
 		t.Errorf("expense = %q, want oziq", got)

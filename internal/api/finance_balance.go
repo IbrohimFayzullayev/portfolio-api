@@ -30,6 +30,9 @@ type financeBalanceResponse struct {
 	InHand   finance.Amounts `json:"in_hand"`
 	// In hand + owed to me - what I owe: the honest total.
 	NetWorth finance.Amounts `json:"net_worth"`
+	// Money that came in in a currency never counted, so it is in none of
+	// the sums above. The page asks for a count instead of hiding it.
+	Uncounted finance.Amounts `json:"uncounted"`
 }
 
 type balancePoint struct {
@@ -85,9 +88,10 @@ func (s *Server) loadFlows(ctx context.Context, from time.Time) ([]finance.Flow,
 // at the end of each day.
 func (s *Server) financeBalance(ctx context.Context, rng dateRange) (*financeBalanceResponse, []balancePoint, error) {
 	out := &financeBalanceResponse{
-		Balances: []balanceJSON{},
-		InHand:   finance.Amounts{},
-		NetWorth: finance.Amounts{},
+		Balances:  []balanceJSON{},
+		InHand:    finance.Amounts{},
+		NetWorth:  finance.Amounts{},
+		Uncounted: finance.Amounts{},
 	}
 	series := []balancePoint{}
 
@@ -118,6 +122,13 @@ func (s *Server) financeBalance(ctx context.Context, rng dateRange) (*financeBal
 	for _, cur := range []string{"UZS", "USD"} {
 		cp, ok := latest[cur]
 		if !ok {
+			net, err := s.uncountedNet(ctx, cur)
+			if err != nil {
+				return nil, nil, err
+			}
+			if net > 0 {
+				out.Uncounted.Add(cur, net)
+			}
 			continue
 		}
 		minor, in, outflow := finance.Since(cp, flows, tashkent)
@@ -149,6 +160,21 @@ func (s *Server) financeBalance(ctx context.Context, rng dateRange) (*financeBal
 		series = append(series, bp)
 	}
 	return out, series, nil
+}
+
+// uncountedNet sums every row of a currency that has no checkpoint.
+func (s *Server) uncountedNet(ctx context.Context, currency string) (int64, error) {
+	flows, err := s.loadFlows(ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, tashkent))
+	if err != nil {
+		return 0, err
+	}
+	var net int64
+	for _, f := range flows {
+		if f.Currency == currency {
+			net += finance.CashEffect(f.Kind, f.Minor)
+		}
+	}
+	return net, nil
 }
 
 /* ------------------------------ checkpoints ------------------------------- */

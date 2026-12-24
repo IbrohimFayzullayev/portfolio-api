@@ -165,25 +165,54 @@ func incomeCategoryOf(word string) string {
 // Words that mean Money came in, without needing a "+".
 var incomeStems = []string{"maosh", "avans", "bonus", "premiya", "zarplata", "kirim", "tushdi"}
 
-// isIncomeText: an income word, or "oylik" with nothing to spend it on.
-// "oylik 10mln" is a salary; "internet oylik 100k" is a monthly bill.
+// Words that say money went out, whatever else the line mentions.
+var spendingVerbs = map[string]bool{
+	"berdim": true, "to'ladim": true, "ketdi": true, "sarfladim": true,
+	"ishlatdim": true, "uchun": true,
+}
+
+// isSideJob: "qo'shimcha ish" at words[k]. Only the bare or "from" forms:
+// "qo'shimcha ishga 50k" is money spent on it.
+func isSideJob(norm []string, words []int, k int) bool {
+	if k+1 >= len(words) || !matchesStem(norm[words[k]], "qo'shimcha") {
+		return false
+	}
+	switch norm[words[k+1]] {
+	case "ish", "ishdan", "ishim", "ishimdan":
+		return true
+	}
+	return false
+}
+
+// isIncomeText: an income word, or "oylik" / "qo'shimcha ish" with nothing to
+// spend it on. "oylik 10mln" is a salary; "internet oylik 100k" is a monthly
+// bill.
 func isIncomeText(norm []string, words []int) bool {
-	hasOylik, hasSpending := false, false
-	for _, i := range words {
+	hasSource, hasSpending := false, false
+	for k, i := range words {
 		w := norm[i]
 		for _, s := range incomeStems {
 			if matchesStem(w, s) {
 				return true
 			}
 		}
-		if matchesStem(w, "oylik") {
-			hasOylik = true
+		if matchesStem(w, "oylik") || (isSideJob(norm, words, k) && !hasSpendingVerb(norm, words)) {
+			hasSource = true
 		}
 		if CategoryOf(w) != "" {
 			hasSpending = true
 		}
 	}
-	return hasOylik && !hasSpending
+	return hasSource && !hasSpending
+}
+
+func hasSpendingVerb(norm []string, words []int) bool {
+	for _, i := range words {
+		if spendingVerbs[norm[i]] {
+			return true
+		}
+	}
+	return false
 }
 
 func CategoryOf(word string) string {
@@ -864,6 +893,7 @@ var entrySeparator = regexp.MustCompile(`\s*;\s*|,\s+`)
 
 // Split breaks a message into the entries it contains: one per line, and a
 // line into pieces at "; " or ", " when every piece has an amount of its own.
+// Amounts joined by "+" ("900$ + 270k") are separate entries too.
 func Split(text string, today time.Time) []string {
 	var out []string
 	for _, line := range strings.Split(text, "\n") {
@@ -881,13 +911,79 @@ func Split(text string, today time.Time) []string {
 				}
 			}
 			if all {
-				out = append(out, pieces...)
+				for _, piece := range pieces {
+					out = append(out, splitSum(piece, today)...)
+				}
 				continue
 			}
 		}
-		out = append(out, line)
+		out = append(out, splitSum(line, today)...)
 	}
 	return out
+}
+
+// splitSum: "qo'shimcha ish 900$ + 270k so'm" is two entries, each with the
+// words around the sum. An entry has one amount and one currency, and reading
+// only the first amount would lose the rest without a word. Only amounts
+// standing directly on both sides of the "+" count, so "oylik +10mln" and
+// "12.10 +10mln oylik" stay one entry.
+func splitSum(line string, today time.Time) []string {
+	orig := strings.Fields(line)
+	norm := make([]string, len(orig))
+	for i, w := range orig {
+		norm[i] = NormalizeWord(w)
+	}
+	used := make([]bool, len(orig))
+	for i := range norm {
+		if _, n, ok := parseDateAt(norm, used, i, today); ok {
+			markUsed(used, i, n)
+			break
+		}
+	}
+
+	for i := range norm {
+		if used[i] {
+			continue
+		}
+		lead := strings.HasPrefix(norm[i], "+") // "+900$ + 270k": both are income
+		norm[i] = strings.TrimLeft(norm[i], "+")
+		_, _, n, ok := parseAmountAt(norm, used, i)
+		if !ok {
+			continue
+		}
+		sums := []string{strings.TrimLeft(strings.Join(orig[i:i+n], " "), "+")}
+		end := i + n
+		for end < len(norm) && !used[end] && strings.HasPrefix(norm[end], "+") {
+			at := end
+			if norm[at] == "+" {
+				at++
+			} else {
+				norm[at] = strings.TrimLeft(norm[at], "+")
+			}
+			if at >= len(norm) || used[at] {
+				break
+			}
+			_, _, n, ok := parseAmountAt(norm, used, at)
+			if !ok {
+				break
+			}
+			sums = append(sums, strings.TrimLeft(strings.Join(orig[at:at+n], " "), "+"))
+			end = at + n
+		}
+		if len(sums) == 1 {
+			return []string{line}
+		}
+		out := make([]string, 0, len(sums))
+		for _, sum := range sums {
+			if lead {
+				sum = "+" + sum
+			}
+			piece := append(append(append([]string{}, orig[:i]...), sum), orig[end:]...)
+			out = append(out, strings.Join(piece, " "))
+		}
+		return out
+	}
+	return []string{line}
 }
 
 // Tashkent is the zone every date in the money log is read in: spent_on is

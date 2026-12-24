@@ -248,7 +248,11 @@ func (b *Bot) entryCard(ctx context.Context, id string) (string, *inlineKeyboard
 	// the card says how to start one instead.
 	if bal, err := b.balanceNow(ctx, e.currency); err == nil {
 		if bal.checkpoint == nil {
-			sb.WriteString("\n<i>Balansni boshlash: /balans 25mln</i>")
+			example := "25mln"
+			if e.currency == "USD" {
+				example = "900$"
+			}
+			sb.WriteString(fmt.Sprintf("\n<i>Balansga hali qo'shilmaydi. Hozir jami qancha borligini yozing: /balans %s</i>", example))
 		} else {
 			sb.WriteString(fmt.Sprintf("\n💼 Qoldi: <b>%s</b>", formatMoney(bal.minor, e.currency)))
 		}
